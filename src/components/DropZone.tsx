@@ -1,6 +1,6 @@
 import { useRef, useState, useCallback, DragEvent, ChangeEvent } from "react";
 import type { ImageFile } from "../types";
-import { validateFile } from "../lib/fileValidation";
+import { validateFileDeep } from "../lib/fileValidation";
 import { loadImageFile } from "../lib/imageLoader";
 import { CameraModal } from "./CameraModal";
 
@@ -29,7 +29,7 @@ export function DropZone({ onImagesAdd, hasImages }: DropZoneProps) {
 
       await Promise.all(
         files.map(async (file) => {
-          const result = validateFile(file);
+          const result = await validateFileDeep(file);
           if (!result.valid) {
             errors.push(`${file.name}: ${result.error}`);
             return;

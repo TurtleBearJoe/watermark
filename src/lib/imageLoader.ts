@@ -1,6 +1,8 @@
 import * as UTIF from "utif2";
 import * as pdfjsLib from "pdfjs-dist";
 import type { ImageFile } from "../types";
+import { MAX_PDF_PAGES } from "../constants";
+import { validateDimensions } from "./fileValidation";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
   "pdfjs-dist/build/pdf.worker.min.mjs",
@@ -30,6 +32,12 @@ function decodeTiff(file: File): Promise<string> {
         const rgba = UTIF.toRGBA8(ifds[0]);
         const { width, height } = ifds[0];
 
+        const dimCheck = validateDimensions(width, height);
+        if (!dimCheck.valid) {
+          reject(new Error(dimCheck.error));
+          return;
+        }
+
         const canvas = document.createElement("canvas");
         canvas.width = width;
         canvas.height = height;
@@ -56,6 +64,12 @@ function loadFromUrl(file: File, url: string, name?: string): Promise<ImageFile>
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
+      const dimCheck = validateDimensions(img.naturalWidth, img.naturalHeight);
+      if (!dimCheck.valid) {
+        URL.revokeObjectURL(url);
+        reject(new Error(dimCheck.error));
+        return;
+      }
       resolve({
         file,
         name: name ?? file.name.replace(/\.[^.]+$/, ""),
@@ -78,11 +92,18 @@ async function loadPdfFile(file: File): Promise<ImageFile[]> {
   const baseName = file.name.replace(/\.pdf$/i, "");
   const results: ImageFile[] = [];
 
-  for (let i = 1; i <= pdf.numPages; i++) {
+  const pageCount = Math.min(pdf.numPages, MAX_PDF_PAGES);
+
+  for (let i = 1; i <= pageCount; i++) {
     const page = await pdf.getPage(i);
     // Render at 2x scale for good quality
     const scale = 2;
     const viewport = page.getViewport({ scale });
+
+    const dimCheck = validateDimensions(viewport.width, viewport.height);
+    if (!dimCheck.valid) {
+      throw new Error(`Page ${i}: ${dimCheck.error}`);
+    }
 
     const canvas = document.createElement("canvas");
     canvas.width = viewport.width;
@@ -94,6 +115,10 @@ async function loadPdfFile(file: File): Promise<ImageFile[]> {
     const pageName = pdf.numPages === 1 ? baseName : `${baseName} p${i}`;
     const imageFile = await loadFromUrl(file, dataUrl, pageName);
     results.push(imageFile);
+  }
+
+  if (pdf.numPages > MAX_PDF_PAGES) {
+    console.warn(`PDF has ${pdf.numPages} pages; only the first ${MAX_PDF_PAGES} were loaded.`);
   }
 
   return results;

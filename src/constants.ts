@@ -1,6 +1,8 @@
 import type { FontFamily, LayerSettings, WatermarkSettings } from "./types";
 
 export const MAX_FILE_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB
+export const MAX_IMAGE_PIXELS = 100_000_000; // 100 megapixels (~10k × 10k)
+export const MAX_PDF_PAGES = 50;
 
 export const ACCEPTED_MIME_TYPES = [
   "image/jpeg",

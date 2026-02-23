@@ -131,7 +131,8 @@ export function renderWatermark(
       const offscreen = document.createElement("canvas");
       offscreen.width = w;
       offscreen.height = h;
-      const offCtx = offscreen.getContext("2d")!;
+      const offCtx = offscreen.getContext("2d");
+      if (!offCtx) return;
 
       for (const layer of activeLayers) {
         drawLayerOnOffscreen(offCtx, layer, w, h);
@@ -141,7 +142,8 @@ export function renderWatermark(
       const blurCanvas = document.createElement("canvas");
       blurCanvas.width = w;
       blurCanvas.height = h;
-      const blurCtx = blurCanvas.getContext("2d")!;
+      const blurCtx = blurCanvas.getContext("2d");
+      if (!blurCtx) return;
       blurCtx.filter = `blur(${maxFontSize}px)`;
       blurCtx.drawImage(offscreen, 0, 0);
       boostMask = blurCtx.getImageData(0, 0, w, h).data;
